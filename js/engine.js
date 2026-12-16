@@ -157,15 +157,27 @@ function startBehavior(b) {
 function startBehaviors(obj) { for (const b of obj.behaviors) startBehavior(b); }
 
 /* ---------------- audio ---------------- */
+game.volume = (() => { const v = parseFloat(localStorage.getItem('caboclo-volume'));
+  return isNaN(v) ? 1 : Math.max(0, Math.min(1, v)); })();
+game.audioSources = new Set();
+game.applyVolume = function() {
+  for (const a of game.audioSources)
+    if (a.el) a.el.volume = Math.max(0, Math.min(1, a.comp.volume)) * game.volume;
+  const btn = document.getElementById('botao-som');
+  if (btn) btn.textContent = game.volume === 0 ? '🔇' : game.volume < 0.5 ? '🔉' : '🔊';
+  const slider = document.getElementById('volume-slider');
+  if (slider && document.activeElement !== slider) slider.value = Math.round(game.volume * 100);
+};
 class AudioSource {
   constructor(obj, comp) { this.obj = obj; this.comp = comp; this.el = null; }
   play() {
     const guid = this.comp.clip && this.comp.clip.$g;
     const url = guid && game.assets.audio[guid];
     if (!url || !game.started) return;
-    if (!this.el) { this.el = new Audio(url); this.el.preload = 'auto'; }
+    if (!this.el) { this.el = new Audio(url); this.el.preload = 'auto';
+      game.audioSources.add(this); }
     this.el.loop = !!this.comp.loop;
-    this.el.volume = Math.max(0, Math.min(1, this.comp.volume));
+    this.el.volume = Math.max(0, Math.min(1, this.comp.volume)) * game.volume;
     this.el.playbackRate = this.comp.pitch || 1;
     try { this.el.currentTime = 0; } catch (e) {}
     this.el.play().catch(() => {});
@@ -562,10 +574,21 @@ game.loadScene = async function(name) {
   if (missing.length) {
     showLoading(true, 0);
     let done = 0;
-    await Promise.all(missing.map(g => loadTexture(g).then(() => {
+    const all = Promise.all(missing.map(g => loadTexture(g).then(() => {
       showLoading(true, ++done / missing.length);
     })));
+    // nao trava a cena esperando textura de fundo: entra apos 1,2s e o
+    // resto chega em streaming (drawSpriteImage ja carrega sob demanda)
+    await Promise.race([all, new Promise(r => setTimeout(r, 1200))]);
     showLoading(false);
+    all.then(() => { // pre-busca a proxima cena em segundo plano
+      const order = game.data.sceneOrder || [];
+      const next = order[order.indexOf(name) + 1];
+      if (next && game.data.scenes[next]) {
+        const {texGuids} = collectSceneAssets(next);
+        for (const g of texGuids) if (!game.textures.has(g)) loadTexture(g);
+      }
+    });
   }
   if (game.loadingScene !== name) return;
   game.loadingScene = null;
@@ -1296,7 +1319,8 @@ function frame(ts) {
     if (o.destroyed || !o.activeInHierarchy()) continue;
     if (o.animator) o.animator.update(dt);
     for (const b of o.behaviors) {
-      if (!b.enabled || !b.started) continue;
+      if (!b.enabled) continue;
+      if (!b.started) startBehavior(b); // ligado depois da ativacao
       if (b.def.update) {
         try { b.def.update(b, b.script === 'pause' ? rawDt : dt); }
         catch (e) { console.warn(b.script, e); }
@@ -1373,6 +1397,31 @@ document.querySelectorAll('#config .opcao').forEach(el => {
 });
 document.getElementById('config-fechar').addEventListener('click', closeConfig);
 document.getElementById('botao-config').addEventListener('click', openConfig);
+const volumeBox = document.getElementById('volume');
+document.getElementById('botao-som').addEventListener('click', () => {
+  volumeBox.hidden = !volumeBox.hidden;
+});
+document.getElementById('volume-slider').addEventListener('input', e => {
+  game.volume = e.target.value / 100;
+  localStorage.setItem('caboclo-volume', String(game.volume));
+  game.applyVolume();
+});
+document.getElementById('volume-mudo').addEventListener('click', () => {
+  game.volume = game.volume === 0 ? 0.8 : 0;
+  localStorage.setItem('caboclo-volume', String(game.volume));
+  game.applyVolume();
+});
+addEventListener('keydown', e => {
+  if (e.code === 'KeyM') {
+    game.volume = game.volume === 0 ? 0.8 : 0;
+    localStorage.setItem('caboclo-volume', String(game.volume));
+    game.applyVolume();
+  }
+});
+game.applyVolume();
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
 document.getElementById('botao-tela-cheia').addEventListener('click', () => {
   const el = document.getElementById('moldura');
   if (document.fullscreenElement) document.exitFullscreen();
@@ -1389,6 +1438,13 @@ async function boot() {
     fetch('data/assets.json').then(r => r.json())
   ]);
   game.data = data; game.assets = assets;
+  // pre-busca as primeiras telas enquanto o jogador esta no inicio
+  for (const cena of ['cenaobb', 'logos', 'logos2', 'logos3', 'menu',
+                      'loadingmapa', 'mapa', 'casa', 'nazare1']) {
+    if (!data.scenes[cena]) continue;
+    const {texGuids} = collectSceneAssets(cena);
+    for (const g of texGuids) if (!game.textures.has(g)) loadTexture(g);
+  }
   document.getElementById('botao-jogar').addEventListener('click', async () => {
     document.getElementById('inicio').hidden = true;
     game.started = true;

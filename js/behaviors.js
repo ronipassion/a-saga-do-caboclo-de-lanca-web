@@ -284,6 +284,10 @@ function blobBehavior() {
       b.state.life = b.fields.m_life; b.state.maxLife = b.fields.m_life;
       b.state.dir = b.fields.m_faceRightOrUp ? 1 : -1;
       b.state.lastHit = -1; b.state.dead = false;
+      b.state.spawnY = p.y;
+      const bar0 = ref(b, b.fields.healthBar);
+      if (bar0) { bar0.setFillAmount(1);
+        if (bar0.image) bar0.image.enabled = true; }
       b.addHitDamage = amount => {
         if (b.state.dead) return false;
         b.state.life -= amount;
@@ -305,6 +309,19 @@ function blobBehavior() {
     update(b, dt) {
       if (b.state.dead) return;
       const f = b.fields;
+      // barra sempre coerente com a vida (nunca preta com vida cheia)
+      const bar = ref(b, f.healthBar);
+      if (bar && b.state.maxLife > 0) {
+        const want = Math.max(0, b.state.life / b.state.maxLife);
+        if (bar.image && Math.abs((bar.image.fields.m_FillAmount || 0) - want) > 0.01)
+          bar.setFillAmount(want);
+      }
+      // inimigo nunca fica abaixo do solo alcancavel
+      const wp = b.obj.worldPos();
+      let floorY = b.state.spawnY != null ? b.state.spawnY - 4 : wp.y;
+      if (!f.m_moveHorizontal && f.m_moveMinOffset && f.m_moveMinOffset < 1000)
+        floorY = Math.min(floorY, b.state.startY - f.m_moveMinOffset - 0.5);
+      if (wp.y < floorY) b.obj.setWorldPos(wp.x, floorY);
       if (!f.m_moveSpeed) return;
       const p = b.obj.worldPos();
       if (f.m_moveHorizontal) {
@@ -379,7 +396,8 @@ B['AiZ'] = { update(b, dt) {
   const dist = Math.hypot(dx, dy);
   if (dist > 1) {
     const speed = b.fields.speed || 3;
-    b.obj.setWorldPos(p.x + dx / dist * speed * dt, p.y + dy / dist * speed * dt);
+    const ny = Math.max(p.y + dy / dist * speed * dt, t.y - 0.3);
+    b.obj.setWorldPos(p.x + dx / dist * speed * dt, ny);
     if (dx !== 0) b.obj.scale.x = Math.abs(b.obj.scale.x) * (dx > 0 ? 1 : -1) *
       (b.state.flipSign || 1);
   }

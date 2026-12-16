@@ -42,10 +42,18 @@ body {
 #carregando-barra { width: min(420px, 70%); height: 12px; background: rgba(255,255,255,.25); border-radius: 999px; overflow: hidden; }
 #carregando-preenchimento { height: 100%; width: 0%; background: #ffd23f; transition: width .15s; }
 
-#botao-config, #botao-tela-cheia {
+#botao-som, #botao-config, #botao-tela-cheia {
   position: absolute; top: 10px; width: 42px; height: 42px; border-radius: 50%;
   border: 0; background: rgba(10,16,12,.55); color: #fff; font-size: 20px; cursor: pointer;
 }
+#botao-som { right: 114px; }
+#volume {
+  position: absolute; top: 58px; right: 62px; display: flex; align-items: center;
+  gap: 8px; background: rgba(10,16,12,.75); border-radius: 999px; padding: 8px 14px;
+}
+#volume[hidden] { display: none; }
+#volume-mudo { border: 0; background: transparent; color: #fff; font-size: 18px; cursor: pointer; padding: 0; }
+#volume-slider { width: 130px; accent-color: #ffd23f; cursor: pointer; }
 #botao-config { right: 62px; }
 #botao-tela-cheia { right: 10px; }
 
