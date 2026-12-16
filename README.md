@@ -6,8 +6,8 @@ Perna Cabeluda Games / Cabra Quente Filmes).
 
 ## Jogar agora
 
-Versão publicada e jogável no navegador:
-https://muse.ai/s/a-saga-do-caboclo-de-lanca-xyo7nxwkxh7xkoq/MaOHegL0A1_KFD1GOpvXe0VlDSlpY8EJCtiWwEd1xZc
+Versão publicada e jogável no navegador (GitHub Pages):
+https://ronipassion.github.io/a-saga-do-caboclo-de-lanca-web/
 
 ## Como rodar localmente
 
