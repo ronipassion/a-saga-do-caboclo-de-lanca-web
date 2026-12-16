@@ -1,0 +1,75 @@
+@font-face { font-family: "Slapstick"; src: url("../assets/fonte.ttf"); }
+* { box-sizing: border-box; }
+body {
+  margin: 0; min-height: 100vh; background: #101418; color: #f3ead8;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  display: flex; align-items: center; justify-content: center;
+}
+#palco { width: min(100vw, calc(100vh * 16 / 9)); padding: 8px; }
+#moldura {
+  position: relative; width: 100%; aspect-ratio: 16 / 9;
+  background: #000; border-radius: 10px; overflow: hidden;
+  box-shadow: 0 18px 60px rgba(0,0,0,.55);
+}
+#tela { width: 100%; height: 100%; display: block; touch-action: none; }
+#rodape { text-align: center; color: #9fb0a8; font-size: 13px; margin: 8px 0 0; }
+@media (max-height: 500px) { #rodape { display: none; } }
+
+#inicio {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 10px; text-align: center;
+  background: radial-gradient(ellipse at 50% 35%, #2a4a3a 0%, #12211a 70%, #0a140f 100%);
+  padding: 20px;
+}
+#inicio[hidden] { display: none; }
+#inicio-icone { width: 96px; height: 96px; border-radius: 20px; }
+#inicio h1 { font-family: "Slapstick", system-ui, sans-serif; font-size: clamp(26px, 5vw, 52px); margin: 0; color: #ffd23f; text-shadow: 2px 3px 0 #7a2d12; }
+#inicio .sub { margin: 0; color: #d8e6dc; font-size: clamp(12px, 1.8vw, 17px); }
+#botao-jogar {
+  font-family: "Slapstick", system-ui, sans-serif; font-size: clamp(20px, 3vw, 30px);
+  background: #e63946; color: #fff; border: 0; border-radius: 999px;
+  padding: 12px 44px; cursor: pointer; box-shadow: 0 6px 0 #8f1d28;
+}
+#botao-jogar:active { transform: translateY(4px); box-shadow: 0 2px 0 #8f1d28; }
+#inicio .dica { color: #9fb0a8; font-size: 12px; margin: 0; }
+
+#carregando {
+  position: absolute; inset: auto 0 34px 0; display: flex; flex-direction: column;
+  align-items: center; gap: 8px; pointer-events: none;
+}
+#carregando[hidden] { display: none; }
+#carregando-texto { font-family: "Slapstick", system-ui, sans-serif; color: #fff; text-shadow: 1px 2px 0 #000; font-size: 20px; }
+#carregando-barra { width: min(420px, 70%); height: 12px; background: rgba(255,255,255,.25); border-radius: 999px; overflow: hidden; }
+#carregando-preenchimento { height: 100%; width: 0%; background: #ffd23f; transition: width .15s; }
+
+#botao-config, #botao-tela-cheia {
+  position: absolute; top: 10px; width: 42px; height: 42px; border-radius: 50%;
+  border: 0; background: rgba(10,16,12,.55); color: #fff; font-size: 20px; cursor: pointer;
+}
+#botao-config { right: 62px; }
+#botao-tela-cheia { right: 10px; }
+
+#config {
+  position: absolute; inset: 0; background: rgba(8,14,10,.93); padding: 4% 6%;
+  overflow: auto; display: flex; flex-direction: column; gap: 14px;
+}
+#config[hidden] { display: none; }
+#config h2 { font-family: "Slapstick", system-ui, sans-serif; color: #ffd23f; margin: 0; font-size: clamp(22px, 4vw, 38px); }
+#config .opcoes { display: flex; gap: 14px; flex-wrap: wrap; }
+#config .opcao {
+  flex: 1 1 220px; text-align: left; background: #1b2b21; color: #f3ead8;
+  border: 3px solid #35503f; border-radius: 14px; padding: 16px; cursor: pointer;
+  display: flex; flex-direction: column; gap: 6px; font-size: 16px;
+}
+#config .opcao strong { font-size: 20px; }
+#config .opcao span { color: #b9cdc0; }
+#config .opcao[aria-checked="true"] { border-color: #ffd23f; background: #27391f; }
+#config-detalhe { color: #e8f0e9; line-height: 1.55; font-size: clamp(13px, 1.9vw, 17px); }
+#config-detalhe table { border-collapse: collapse; }
+#config-detalhe td { padding: 3px 18px 3px 0; vertical-align: top; }
+#config-detalhe td:first-child { color: #ffd23f; font-weight: 600; white-space: nowrap; }
+.config-acoes { margin-top: auto; }
+#config-fechar {
+  font-family: "Slapstick", system-ui, sans-serif; font-size: 20px; background: #e63946;
+  color: #fff; border: 0; border-radius: 999px; padding: 10px 34px; cursor: pointer;
+}

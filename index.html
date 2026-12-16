@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>A Saga do Caboclo de Lança — versão web</title>
+<link rel="icon" href="assets/icone.png">
+<link rel="stylesheet" href="css/jogo.css">
+</head>
+<body>
+<main id="palco">
+  <div id="moldura">
+    <canvas id="tela" width="1280" height="720"></canvas>
+
+    <div id="inicio">
+      <img src="assets/icone.png" alt="" id="inicio-icone">
+      <h1>A Saga do Caboclo de Lança</h1>
+      <p class="sub">Recompilação web do jogo Android (Cabra Quente Filmes / Perna Cabeluda Games)</p>
+      <button id="botao-jogar" type="button">▶&ensp;Jogar</button>
+      <p class="dica">O som começa depois do clique, como o navegador exige.</p>
+    </div>
+
+    <div id="carregando" hidden>
+      <div id="carregando-texto">Carregando…</div>
+      <div id="carregando-barra"><div id="carregando-preenchimento"></div></div>
+    </div>
+
+    <button id="botao-config" type="button" title="Configuração de controles" aria-label="Configuração de controles">⚙</button>
+    <button id="botao-tela-cheia" type="button" title="Tela cheia" aria-label="Tela cheia">⛶</button>
+
+    <section id="config" hidden aria-label="Configuração de controles">
+      <h2>Controles</h2>
+      <div class="opcoes" role="radiogroup" aria-label="Tipo de controle">
+        <button type="button" class="opcao" data-modo="teclado" role="radio">
+          <strong>⌨ Teclado e mouse</strong>
+          <span>Adaptado para computador</span>
+        </button>
+        <button type="button" class="opcao" data-modo="touch" role="radio">
+          <strong>👆 Touchscreen</strong>
+          <span>Joystick e botões originais do Android</span>
+        </button>
+      </div>
+      <div id="config-detalhe"></div>
+      <div class="config-acoes">
+        <button type="button" id="config-fechar">Voltar ao jogo</button>
+      </div>
+    </section>
+  </div>
+  <p id="rodape">Setas ou A/D movem · Espaço pula · J ou clique esquerdo: lapada · K ou clique direito: magia · L: recarregar · Esc: pausa · ⚙ muda o controle</p>
+</main>
+<script src="js/tabela-scripts.js"></script>
+<script src="js/behaviors.js"></script>
+<script src="js/engine.js"></script>
+</body>
+</html>
