@@ -552,8 +552,8 @@ B['ETCInput'] = {}; B['ETCJoystick'] = {}; B['ETCButton'] = {};
 B['APEasyTouchJoystick'] = {}; B['APEasyTouchButton'] = {};
 
 B['carangaaparece'] = { onTriggerStay(b, o) { if (!o.isPlayer) return;
-  if (b.game.input.axisX() > 0.3) { setA(b, b.fields.on, true);
-    setA(b, b.fields.off, false); setA(b, b.fields.off1, false); } } };
+  setA(b, b.fields.on, true);
+  setA(b, b.fields.off, false); setA(b, b.fields.off1, false); } };
 B['carangaaparece1'] = { onTriggerStay(b, o) { if (!o.isPlayer) return;
   setA(b, b.fields.on, true); setA(b, b.fields.off, false);
   setA(b, b.fields.off1, false); setA(b, b.fields.some, false);

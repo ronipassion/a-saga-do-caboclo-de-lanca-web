@@ -51,7 +51,16 @@ class Obj {
     else if (c.t === 'box' || c.t === 'circle' || c.t === 'poly')
       this.colliders.push({...c});
     else if (c.t === 'mono') {
-      const b = {script: c.script, fields: JSON.parse(JSON.stringify(c.fields || {})),
+      // conversor YAML transformou campos chamados on/off em true/false
+      const fields = JSON.parse(JSON.stringify(c.fields || {}));
+      (function fixKeys(o) {
+        if (!o || typeof o !== 'object') return;
+        if (Array.isArray(o)) { o.forEach(fixKeys); return; }
+        if ('true' in o && !('on' in o)) { o.on = o['true']; delete o['true']; }
+        if ('false' in o && !('off' in o)) { o.off = o['false']; delete o['false']; }
+        Object.values(o).forEach(fixKeys);
+      })(fields);
+      const b = {script: c.script, fields,
         enabled: c.enabled !== false, obj: this, game, state: {},
         def: window.Behaviors[c.script] || {}, started: false, id: c.id};
       this.behaviors.push(b);
