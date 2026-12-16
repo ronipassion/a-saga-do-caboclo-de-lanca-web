@@ -677,7 +677,7 @@ game.updatePlayer = function(b, dt) {
   if (dt <= 0) return;
   const steps = Math.max(1, Math.ceil(dt / (1/120)));
   const sdt = dt / steps;
-  for (let i = 0; i < steps; i++) stepPlayer(b, sdt);
+  for (let i = 0; i < steps; i++) stepPlayer(b, sdt, i === 0);
   // animacao
   const anims = f.m_animations || {};
   if (obj.animator && st.attackTime <= 0) {
@@ -711,7 +711,7 @@ game.updatePlayer = function(b, dt) {
   if (cam && obj.worldPos().y < cam.worldPos().y - 35)
     game.loadScene(game.currentScene);
 };
-function stepPlayer(b, dt) {
+function stepPlayer(b, dt, freshPress) {
   const obj = b.obj, st = b.state, f = b.fields, basic = f.m_basic || {};
   const gravity = basic.m_gravity || 50;
   const runSpeed = basic.m_runSpeed || 11.5;
@@ -736,7 +736,7 @@ function stepPlayer(b, dt) {
     st.vy = axisY * 5;
     st.vx = railings ? axisX * 5 : axisX * 2;
     if (axisX) st.facing = Math.sign(axisX);
-    if (control && input.buttonPressed('Jump') && Math.abs(axisY) < 0.1)
+    if (control && freshPress && input.buttonPressed('Jump') && Math.abs(axisY) < 0.1)
       st.climbing = false;
   } else {
     // horizontal
@@ -751,7 +751,7 @@ function stepPlayer(b, dt) {
     if (st.vy < -maxFall) st.vy = -maxFall;
     // pulo
     st.coyote = st.grounded ? 0.1 : Math.max(0, st.coyote - dt);
-    if (control && input.buttonPressed('Jump')) st.jumpBuffer = 0.12;
+    if (control && freshPress && input.buttonPressed('Jump')) st.jumpBuffer = 0.12;
     else st.jumpBuffer = Math.max(0, st.jumpBuffer - dt);
     if (st.jumpBuffer > 0 && control) {
       const jumpH = (f.m_jump && f.m_jump.m_maxHeight) || 4;
@@ -776,7 +776,7 @@ function stepPlayer(b, dt) {
     attacks.forEach((atk, idx) => {
       const name = atk.m_button && atk.m_button.m_name;
       if (!name) return;
-      const want = atk.m_autoFire ? input.button(name) : input.buttonPressed(name);
+      const want = atk.m_autoFire ? input.button(name) : (freshPress && input.buttonPressed(name));
       if (want && st.attackTime <= 0) launchAttack(b, atk, idx);
     });
   }
@@ -899,6 +899,7 @@ function isTouchControls(obj) {
   while (o) { if (/EasyTouchControlsCanvas/.test(o.name)) return true; o = o.parent; }
   return false;
 }
+const tintCache = new Map();
 function drawSpriteImage(guid, dx, dy, dw, dh, color, flipX, flipY) {
   const sp = game.data.sprites[guid];
   if (!sp) return;
@@ -915,12 +916,28 @@ function drawSpriteImage(guid, dx, dy, dw, dh, color, flipX, flipY) {
     ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
     ctx.translate(-(dx + dw/2), -(dy + dh/2));
   }
-  ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
   if (color && (color[0] < 0.99 || color[1] < 0.99 || color[2] < 0.99)) {
-    ctx.globalCompositeOperation = 'multiply';
-    ctx.fillStyle = `rgb(${color[0]*255|0},${color[1]*255|0},${color[2]*255|0})`;
-    ctx.fillRect(dx, dy, dw, dh);
-    ctx.globalCompositeOperation = 'source-over';
+    // tinta aplicada so nos pixels do sprite (canvas auxiliar com cache);
+    // multiply direto no retangulo escurecia tambem a area transparente
+    const key = guid + '|' + color.slice(0, 3).map(v => v.toFixed(3)).join(',');
+    let tinted = tintCache.get(key);
+    if (!tinted) {
+      tinted = document.createElement('canvas');
+      tinted.width = Math.max(1, Math.round(sw));
+      tinted.height = Math.max(1, Math.round(sh));
+      const tc = tinted.getContext('2d');
+      tc.drawImage(img, sx, sy, sw, sh, 0, 0, tinted.width, tinted.height);
+      tc.globalCompositeOperation = 'multiply';
+      tc.fillStyle = `rgb(${color[0]*255|0},${color[1]*255|0},${color[2]*255|0})`;
+      tc.fillRect(0, 0, tinted.width, tinted.height);
+      tc.globalCompositeOperation = 'destination-in';
+      tc.drawImage(img, sx, sy, sw, sh, 0, 0, tinted.width, tinted.height);
+      if (tintCache.size > 400) tintCache.clear();
+      tintCache.set(key, tinted);
+    }
+    ctx.drawImage(tinted, 0, 0, tinted.width, tinted.height, dx, dy, dw, dh);
+  } else {
+    ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
   }
   ctx.restore();
 }
