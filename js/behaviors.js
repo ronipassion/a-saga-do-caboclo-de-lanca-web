@@ -263,7 +263,9 @@ function syncBars(b) {
     am.setFillAmount(Math.max(0, c.state.ammo[0] / c.state.maxAmmo[0]));
 }
 function killPlayer(b) {
+  if (b.state.dead) return;
   b.state.dead = true;
+  b.state.godUntil = Infinity; // morto nao leva mais dano
   setA(b, b.fields.aeer, false);
   setA(b, b.fields.renderr, false);
   setA(b, b.fields.arma, true);
@@ -271,7 +273,10 @@ function killPlayer(b) {
   if (b.obj.animator && b.fields.m_animDie) b.obj.animator.play(b.fields.m_animDie);
   b.game.setPlayerControl(false);
   const scene = b.game.currentScene;
-  b.game.after(b.fields.m_waitTimeAfterDie || 1, () => b.game.loadScene(scene), b.obj);
+  // renascimento em tempo real: nao depende de timer do jogo, pausa nem
+  // do objeto continuar ativo (era o limbo invisivel levando dano)
+  setTimeout(() => b.game.loadScene(scene),
+    (b.fields.m_waitTimeAfterDie || 1) * 1000);
 }
 B['APHitZone'] = {};
 
@@ -388,7 +393,8 @@ for (const n of ['APSampleBlob','APSampleBlob1','APSampleBlob2','APSampleBlob3',
   'APSampleBlob9','APSampleBlob10','APSampleBlob11','APSampleBlob12','APSampleBlob13',
   'APSampleBlob14','APSampleBlob15','APSampleBlob16']) B[n] = blobBehavior();
 
-B['AiZ'] = { update(b, dt) {
+B['AiZ'] = { start(b) { b.state.spawnY = b.obj.worldPos().y; },
+  update(b, dt) {
   const target = fieldObj(b, 'target') || b.game.player();
   if (!target) return;
   const p = b.obj.worldPos(), t = target.worldPos();
@@ -396,7 +402,14 @@ B['AiZ'] = { update(b, dt) {
   const dist = Math.hypot(dx, dy);
   if (dist > 1) {
     const speed = b.fields.speed || 3;
-    const ny = Math.max(p.y + dy / dist * speed * dt, t.y - 0.3);
+    // caboclo: 2,32 de altura; metade da altura a partir dos pes = o
+    // centro dele. Mosquito nunca abaixo disso (nada de colado no chao)
+    const jogador = b.game.player();
+    const caixa = jogador && typeof playerAABB === 'function'
+      ? playerAABB(jogador) : null;
+    const piso = Math.max((caixa ? (caixa.y0 + caixa.y1) / 2 : t.y) + 0.3,
+      (b.state.spawnY != null ? b.state.spawnY : p.y) - 1.7);
+    const ny = Math.max(p.y + dy / dist * speed * dt, piso);
     b.obj.setWorldPos(p.x + dx / dist * speed * dt, ny);
     if (dx !== 0) b.obj.scale.x = Math.abs(b.obj.scale.x) * (dx > 0 ? 1 : -1) *
       (b.state.flipSign || 1);

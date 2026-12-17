@@ -1,6 +1,6 @@
 /* Cache do jogo: texturas/audios (nomes imutaveis) cache-first;
    html/js/css/dados stale-while-revalidate p/ atualizacao chegar. */
-const CACHE = 'caboclo-v4';
+const CACHE = 'caboclo-v5';
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(

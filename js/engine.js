@@ -721,7 +721,9 @@ game.updatePlayer = function(b, dt) {
   const render = obj.findChild('Render');
   if (render) render.scale.x = Math.abs(render.scale.x) * (st.facing > 0 ? -1 : 1);
   updateTriggers(playerAABB(obj));
-  // toque em inimigos
+  // toque em inimigos (morto nao leva dano)
+  const sp = obj.comp('APSamplePlayer');
+  if (sp && sp.state.dead) return;
   const pb = playerAABB(obj);
   for (const o of game.objects) {
     if (o.destroyed || !o.activeInHierarchy() || o.isPlayer) continue;
@@ -738,9 +740,11 @@ game.updatePlayer = function(b, dt) {
       }
     }
   }
-  // queda no abismo
+  // queda no abismo: bem abaixo do ponto de nascimento = renasce
+  if (st.spawnY == null) st.spawnY = obj.worldPos().y;
   const cam = game.cameraObj();
-  if (cam && obj.worldPos().y < cam.worldPos().y - 35)
+  if (obj.worldPos().y < st.spawnY - 18 ||
+      (cam && obj.worldPos().y < cam.worldPos().y - 35))
     game.loadScene(game.currentScene);
 };
 function stepPlayer(b, dt, freshPress) {
@@ -1003,9 +1007,12 @@ function render() {
         sort: o.sprite.sort, order: o.sprite.order, z: o.worldPos().z});
     if (canvasRoot && canvasRoot.canvasComp.mode === 2 && (o.image || o.text))
       drawables.push({obj: o, kind: 'worldui',
-        sort: 5, order: canvasRoot.canvasComp.order || 0, z: o.worldPos().z});
+        sort: 5, order: canvasRoot.canvasComp.order || 0, z: o.worldPos().z,
+        // barra de vida padrao: fundo preto atras, barrinha branca na frente
+        ui: o.name === 'bg' ? 0 : o.name === 'hp' ? 2 : 1});
   }
-  drawables.sort((a, b) => a.sort - b.sort || a.order - b.order || b.z - a.z);
+  drawables.sort((a, b) => a.sort - b.sort || a.order - b.order ||
+    (a.ui || 0) - (b.ui || 0) || b.z - a.z);
   game.lastDrawables = drawables.map(d => [d.obj.name, d.kind, d.sort, d.order]);
   for (const d of drawables) {
     if (d.kind === 'sprite') drawWorldSprite(d.obj, view);
@@ -1074,7 +1081,9 @@ function drawUIContent(obj, dx, dy, dw, dh, yUp) {
         ? etc.fields.pressedSprite.$g
         : (etc.fields.normalSprite && etc.fields.normalSprite.$g) || guid;
     }
-    const color = f.m_Color ? [f.m_Color.r, f.m_Color.g, f.m_Color.b, f.m_Color.a] : null;
+    let color = f.m_Color ? [f.m_Color.r, f.m_Color.g, f.m_Color.b, f.m_Color.a] : null;
+    if (obj.name === 'bg') color = [0, 0, 0, 1];
+    if (obj.name === 'hp') color = [1, 1, 1, 1];
     if (guid) {
       let w2 = dw, x2 = dx;
       if (f.m_Type === 3) { // Filled
