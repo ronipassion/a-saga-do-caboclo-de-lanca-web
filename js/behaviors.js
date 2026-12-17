@@ -91,7 +91,7 @@ function executarAcoes(b, actions) {
   for (const a of actions) {
     if (a[0] === 'wait') { delay += a[1]; continue; }
     const run = () => {
-      if (b.obj.destroyed) return;
+      if (b.obj.destroyed && a[0] === 'instantiate') return;
       if (a[0] === 'active') setA(b, b.fields[a[1]], a[2]);
       else if (a[0] === 'destroy') {
         const o = a[1] === 'gameObject' ? b.obj : fieldObj(b, a[1]);

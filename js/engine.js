@@ -392,7 +392,7 @@ game.ref = function(v) {
 };
 game.destroy = function(obj) {
   if (!obj || obj.destroyed) return;
-  obj.destroyed = true;
+  obj.destroyed = true; obj.destroyedAt = game.time;
   if (obj.audio) obj.audio.stop();
   for (const ch of obj.children.slice()) game.destroy(ch);
   if (obj.parent) {
@@ -507,8 +507,12 @@ game.every = function(seconds, fn, owner) {
 function updateTimers() {
   for (const t of game.timers.slice()) {
     if (game.time < t.at) continue;
-    const ownerDead = t.owner && (t.owner.destroyed ||
-      (!t.owner.activeInHierarchy() && !t.owner.persist));
+    // destruido no mesmo instante do vencimento (ex.: dois ONeOFF1 no
+    // mesmo spawn, um destroi o objeto) nao cancela o outro: no Unity
+    // as corrotinas vencidas rodam antes da destruicao valer
+    const ownerDead = t.owner &&
+      ((t.owner.destroyed && (t.owner.destroyedAt || 0) < t.at - 0.001) ||
+       (!t.owner.destroyed && !t.owner.activeInHierarchy() && !t.owner.persist));
     if (ownerDead) { removeTimer(t); continue; }
     if (t.repeat) t.at = game.time + t.repeat; else removeTimer(t);
     try { t.fn(); } catch (e) { console.warn('timer', e); }
@@ -997,8 +1001,13 @@ function render() {
   game.view = view;
 
   const drawables = [];
+  const halfW = W / (2 * px), halfHv = H / (2 * px);
   for (const o of game.objects) {
     if (o.destroyed || !o.activeInHierarchy()) continue;
+    // culling: fora da tela (com margem p/ sprites grandes) nao desenha
+    const wp = o.worldPos();
+    if (Math.abs(wp.x - cp.x) > halfW + 14 || Math.abs(wp.y - cp.y) > halfHv + 10)
+      continue;
     if (game.controlMode !== 'touch' && isTouchControls(o)) continue;
     const canvasRoot = canvasAncestor(o);
     if (canvasRoot && canvasRoot.canvasComp.mode === 0) continue; // tela, depois
@@ -1328,7 +1337,8 @@ function frame(ts) {
   keyboardNav();
   for (const o of game.objects.slice()) {
     if (o.destroyed || !o.activeInHierarchy()) continue;
-    if (o.animator) o.animator.update(dt);
+    if (o.animator && (!game.view ||
+        Math.abs(o.worldPos().x - game.view.camX) < 34)) o.animator.update(dt);
     for (const b of o.behaviors) {
       if (!b.enabled) continue;
       if (!b.started) startBehavior(b); // ligado depois da ativacao
