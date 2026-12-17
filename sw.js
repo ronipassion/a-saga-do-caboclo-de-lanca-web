@@ -1,6 +1,6 @@
 /* Cache do jogo: texturas/audios (nomes imutaveis) cache-first;
    html/js/css/dados stale-while-revalidate p/ atualizacao chegar. */
-const CACHE = 'caboclo-v6';
+const CACHE = 'caboclo-v7';
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(
@@ -19,6 +19,6 @@ self.addEventListener('fetch', e => {
       return resp;
     }).catch(() => cached);
     if (imutavel && cached) return cached;
-    return cached || rede;
+    return rede; // codigo/dados: rede primeiro, cache so offline
   }));
 });

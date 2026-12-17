@@ -286,6 +286,22 @@ function killPlayer(b) {
 }
 B['APHitZone'] = {};
 
+/* inimigo que ja entrou no quadro nao sai dele com a camera travada
+   (arena): respeita as margens para nao travar o jogo fora de alcance */
+function clampCamera(b, sempre) {
+  const v = b.game.view; if (!v) return;
+  const cam = b.game.cameraObj(); if (!cam) return;
+  const follow = cam.behaviors.find(x => x.script === 'Camera2DFollow');
+  const p = b.obj.worldPos();
+  const halfW = 640 / v.px;
+  const dentro = Math.abs(p.x - v.camX) < halfW - 0.5;
+  if (dentro) b.state.visto = true;
+  if (!b.state.visto) return;
+  if (!sempre && follow && follow.enabled) return;
+  const x = Math.max(v.camX - halfW + 1.2, Math.min(v.camX + halfW - 1.2, p.x));
+  if (x !== p.x) b.obj.setWorldPos(x, p.y);
+}
+
 /* ---------- inimigos ---------- */
 function blobBehavior() {
   return {
@@ -333,6 +349,7 @@ function blobBehavior() {
       if (!f.m_moveHorizontal && f.m_moveMinOffset && f.m_moveMinOffset < 1000)
         floorY = Math.min(floorY, b.state.startY - f.m_moveMinOffset - 0.5);
       if (wp.y < floorY) b.obj.setWorldPos(wp.x, floorY);
+      clampCamera(b, false);
       if (!f.m_moveSpeed) return;
       const p = b.obj.worldPos();
       if (f.m_moveHorizontal) {
@@ -417,7 +434,9 @@ B['AiZ'] = { start(b) { b.state.spawnY = b.obj.worldPos().y; },
       (b.state.spawnY != null ? b.state.spawnY : p.y) - 1.7);
     const ny = Math.max(p.y + dy / dist * speed * dt, piso);
     b.obj.setWorldPos(p.x + dx / dist * speed * dt, ny);
-    if (dx !== 0) b.obj.scale.x = Math.abs(b.obj.scale.x) * (dx > 0 ? -1 : 1) *
+    clampCamera(b, true);
+    // sprite natural olha p/ a direita: escala +1 indo p/ direita
+    if (dx !== 0) b.obj.scale.x = Math.abs(b.obj.scale.x) * (dx > 0 ? 1 : -1) *
       (b.state.flipSign || 1);
   }
 }};
