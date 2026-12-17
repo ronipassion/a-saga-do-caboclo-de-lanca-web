@@ -1061,7 +1061,9 @@ function drawWorldUI(obj, view) {
   ctx.save();
   ctx.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]);
   ctx.scale(1, -1);
-  drawUIContent(obj, -pivot.x * w, -(1 - pivot.y) * h, w, h, false);
+  const raiz = canvasAncestor(obj);
+  drawUIContent(obj, -pivot.x * w, -(1 - pivot.y) * h, w, h,
+    !raiz || raiz.name !== 'HP_PLAYER');
   ctx.restore();
   registerHit(obj, m, -pivot.x * w, -(1 - pivot.y) * h, w, h);
 }
@@ -1082,8 +1084,8 @@ function drawUIContent(obj, dx, dy, dw, dh, yUp) {
         : (etc.fields.normalSprite && etc.fields.normalSprite.$g) || guid;
     }
     let color = f.m_Color ? [f.m_Color.r, f.m_Color.g, f.m_Color.b, f.m_Color.a] : null;
-    if (obj.name === 'bg') color = [0, 0, 0, 1];
-    if (obj.name === 'hp') color = [1, 1, 1, 1];
+    if (yUp && obj.name === 'bg') color = [0, 0, 0, 1];
+    if (yUp && obj.name === 'hp') color = [1, 1, 1, 1];
     if (guid) {
       let w2 = dw, x2 = dx;
       if (f.m_Type === 3) { // Filled

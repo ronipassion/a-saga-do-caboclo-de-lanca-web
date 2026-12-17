@@ -149,6 +149,12 @@ B['pegandoCAJU'] = { onTriggerEnter(b, o) { if (!o.isPlayer) return;
   b.game.destroy(b.obj);
 }};
 B['municawo'] = {}; // HUD de municao e atualizado pelo jogador (fillAmount)
+B['CENANOVO1'] = { onTriggerEnter(b, o) { if (!o.isPlayer) return;
+  if (b.fields.levelToLoad) b.game.loadScene(b.fields.levelToLoad); } };
+B['mapa1'] = { onTriggerEnter(b, o) { if (o.isPlayer) b.game.loadScene('loadingmapa'); } };
+B['destroyCLONE'] = { start(b) { b.game.after(1, () => b.game.destroy(b.obj), b.obj); } };
+B['ativar19'] = { update(b) { const a = fieldObj(b, 'arma');
+  const c = a && a.comp('carangaaparece2'); if (c) c.enabled = false; } };
 B['APSampleCollectable'] = B['APSampleCollectable1'] = {
   onTriggerEnter(b, o) { if (!o.isPlayer) return;
     const player = o.comp('APSamplePlayer');
@@ -411,7 +417,7 @@ B['AiZ'] = { start(b) { b.state.spawnY = b.obj.worldPos().y; },
       (b.state.spawnY != null ? b.state.spawnY : p.y) - 1.7);
     const ny = Math.max(p.y + dy / dist * speed * dt, piso);
     b.obj.setWorldPos(p.x + dx / dist * speed * dt, ny);
-    if (dx !== 0) b.obj.scale.x = Math.abs(b.obj.scale.x) * (dx > 0 ? 1 : -1) *
+    if (dx !== 0) b.obj.scale.x = Math.abs(b.obj.scale.x) * (dx > 0 ? -1 : 1) *
       (b.state.flipSign || 1);
   }
 }};
