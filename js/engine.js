@@ -997,7 +997,7 @@ function render() {
     halfH = Math.tan((cam.cameraComp.fov || 60) * Math.PI / 360) * perspDist;
   }
   const px = H / (2 * halfH);
-  const view = {camX: cp.x, camY: cp.y, px, perspDist, camZ: cp.z};
+  const view = {camX: cp.x, camY: cp.y, px, perspDist, camZ: cp.z, halfW: W / (2 * px)};
   game.view = view;
 
   const drawables = [];
@@ -1005,8 +1005,9 @@ function render() {
   for (const o of game.objects) {
     if (o.destroyed || !o.activeInHierarchy()) continue;
     // culling: fora da tela (com margem p/ sprites grandes) nao desenha
-    const wp = o.worldPos();
-    if (Math.abs(wp.x - cp.x) > halfW + 14 || Math.abs(wp.y - cp.y) > halfHv + 10)
+    const wp = o.worldPos(), ws = o.worldScale();
+    const margem = 14 + 2 * Math.max(Math.abs(ws.x), Math.abs(ws.y));
+    if (Math.abs(wp.x - cp.x) > halfW + margem || Math.abs(wp.y - cp.y) > halfHv + margem)
       continue;
     if (game.controlMode !== 'touch' && isTouchControls(o)) continue;
     const canvasRoot = canvasAncestor(o);
@@ -1338,7 +1339,7 @@ function frame(ts) {
   for (const o of game.objects.slice()) {
     if (o.destroyed || !o.activeInHierarchy()) continue;
     if (o.animator && (!game.view ||
-        Math.abs(o.worldPos().x - game.view.camX) < 34)) o.animator.update(dt);
+        Math.abs(o.worldPos().x - game.view.camX) < game.view.halfW + 40)) o.animator.update(dt);
     for (const b of o.behaviors) {
       if (!b.enabled) continue;
       if (!b.started) startBehavior(b); // ligado depois da ativacao
